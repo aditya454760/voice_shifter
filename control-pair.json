@@ -1,0 +1,76 @@
+{
+  "anchor": {
+    "metrics": {
+      "seconds": 2.155,
+      "rms_db": -14.671436309814453,
+      "clipped": 0.0,
+      "speech_fraction": 0.9034802784222737,
+      "f0_hz": 175.82417582417582,
+      "f0_span_st": 2.926004723615033
+    },
+    "asr": {
+      "en": {
+        "text": "Please set a timer for 10 minutes.",
+        "wer": 0.14285714285714285,
+        "cer": 0.08823529411764706,
+        "missing": [],
+        "digits": [
+          "10"
+        ]
+      },
+      "hi": {
+        "text": "प्लीज़ सेद तामर फुर तेन मिनुज़।",
+        "wer": 1.0,
+        "cer": 0.8529411764705882,
+        "missing": [
+          [
+            "ten",
+            "10",
+            "दस"
+          ]
+        ],
+        "digits": []
+      }
+    }
+  },
+  "sample": {
+    "metrics": {
+      "seconds": 2.45,
+      "rms_db": -21.23941421508789,
+      "clipped": 0.0,
+      "speech_fraction": 0.9412244897959183,
+      "f0_hz": 102.56410256410257,
+      "f0_span_st": 5.953838805159602
+    },
+    "asr": {
+      "en": {
+        "text": "Please set a timer for 10 minutes.",
+        "wer": 0.14285714285714285,
+        "cer": 0.08823529411764706,
+        "missing": [],
+        "digits": [
+          "10"
+        ]
+      },
+      "hi": {
+        "text": "प्लीस सेद तायमर फुर्टिन मिनेट्स",
+        "wer": 1.0,
+        "cer": 0.8823529411764706,
+        "missing": [
+          [
+            "ten",
+            "10",
+            "दस"
+          ]
+        ],
+        "digits": []
+      }
+    }
+  },
+  "delta": {
+    "duration_ratio": 1.1368909512761023,
+    "speech_fraction_delta": 0.03774421137364459,
+    "pitch_delta_st": -9.331290943962625,
+    "span_delta_st": 3.0278340815445692
+  }
+}

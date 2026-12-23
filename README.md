@@ -1,2 +1,73 @@
-# voice_shifter
-Local speech modulation experiments for evaluating speaker similarity and intelligibility with a 45-second reference.
+# Speech Modulation · 45-second pilot
+
+This is an experiment runner. Neural inference, ECAPA, environment installation and the optional web server await a live run. The included control reports are from FFmpeg Flite presets and Whisper Small. They contain no human voice data or model comparisons.
+
+## First run on Windows
+
+Run in the extracted source folder. Use Python 3.11 if available. Setup creates three separate environments, saves resolved package versions, downloads complete weight repositories and caches Whisper Small. This may require substantial disk space. Use an internet connection only for setup. Use a private local folder outside repositories and synced folders. Keep the machine offline for private inference. The offline environment variables discourage network access but do not sandbox dependencies. Only use trusted checkpoints.
+
+~~~powershell
+$study = Join-Path $env:LOCALAPPDATA SpeechPilot01
+python setup.py $study
+$py = Join-Path $study 'envs/eval/Scripts/python.exe'
+Copy-Item study.example.json "$study/study.json"
+~~~
+
+Check runtime.json for model locations and device. CPU is the default. For CUDA use a compatible PyTorch installation in each relevant environment and change its device to cuda. Keep versions and weights fixed across runs. Setup is a bootstrap, not a tested lockfile. The Vox worker requires a release with VoxCPM2 support.
+
+## Recording protocol
+
+1. Confirm permission for local cloning, synthesis of the exact test texts and listening by the intended listeners. Record scope, revocation method and retention date separately. Keep only a local record ID in consent_record. Flags are operator attestations, not speaker authentication. Stop on withdrawal and remove derived data according to the agreement.
+2. Record one person in a quiet room at a fixed mic distance, preferably mono PCM 48 kHz. Capture at least 45 seconds. Use a natural passage unrelated to the tests. Leave short pauses inside the window at both ends. Listen back for echoes, clipping, other voices, background music and cut words.
+3. In study.json give the start time in seconds and exact verbatim text for the 45-second interval, including hesitations. Add more windows only if separately transcribed. The selector screens clipping, level and speech coverage, then prefers more speech with less clipping. It does not infer noise quality. No denoising is applied for this baseline.
+4. Record separate takes of the three test sentences in study.example.json with the same speaker. Save them under the indicated filenames in the study folder. Use the written target exactly. Never use these takes for enrollment. Exact duplicate checks cannot detect edited overlap. Check manually. For Hinglish the route chooses the Chatterbox language hint and, for a mixed reference, the primary Whisper transcript. Both recognition passes remain available. Pick routes before testing.
+5. Set the four checks to true only after review. Run the hash command below and put the printed array into approved_hashes after confirming the file order (reference first, then held-out files). Hashes detect changes after approval. Do not modify the approved manifest during the run.
+
+~~~powershell
+& $py lab.py hash $study
+# After reviewing and entering hashes
+& $py lab.py prepare $study
+# Inspect run45/reference.wav and plan.json. Leave the automatic text unedited.
+& $py lab.py generate $study
+& $py lab.py blind $study
+& $py lab.py evaluate $study
+~~~
+
+Generation starts a fresh process per model. Each receives only the derived reference as audio input. The Vox reference-only arm supplies reference_wav_path. Both transcript arms also use that same file as prompt_wav_path, changing only prompt_text. The Vox audio-only versus transcript comparison therefore changes conditioning mode as well as text availability. All arms use the same target and paired seed per sentence. A 45s input is not proof of 45s effective context. Chatterbox uses separate encoder and decoder limits and a separate voice embedding path. Vox effective context is unverified. Do not shorten silently if a model fails. Record the error. Keep shorter windows on hold until all arms succeed.
+
+Generation can resume missing outputs under unchanged settings. Use a fresh study folder and copy runtime.json with absolute paths for changed settings. A new prepare requires a fresh run45 folder. Never overwrite original audio. All derived audio, transcripts, ratings and reports stay in the study directory except browser downloads.
+
+## Listening and evaluation
+
+Open run45/listen/index.html locally, or run the optional loopback panel with the command below. Keep key.json and result files hidden from listeners. Use bilingual listeners working independently with headphones. Each prompt has a held-out anchor and four randomized anonymous readings with matched playback format and approximate RMS level. Order is fixed for that panel. Listeners save a JSON each. Store files under unique names in the private study folder, removing browser download copies. Keep one response per person.
+
+~~~powershell
+& $py panel.py $study
+# After collecting responses
+& $py lab.py ratings $study "$study/r1.json" "$study/r2.json"
+~~~
+
+- listener_means.json gives 1–5 means and numerical correctness votes by sample. Listen for substitutions, lost negations, code switching, speaker drift and unusual pauses. Rate meaning independently of transcription.
+- acoustics.json is written before ECAPA. results.json and results.csv include cosine similarity against the matching held-out take, raw word and character error rates, required entity checks, pitch, timing and resource measurements. Higher cosine indicates greater embedding similarity within this protocol. Never convert it to a replication percentage. Human rows are ASR controls.
+- Pitch uses normalized autocorrelation around 60–400 Hz. Median pitch and 90th–10th percentile span differences are in semitones. Duration and speech fraction are rough rhythm indicators. Examine octave errors by ear. Word errors include script and number formatting differences. Entity aliases are review flags and may miss extra or changed quantities. Do not select whichever language pass scores best after seeing results.
+- Generation time includes conditioning and waveform transfer, excludes file writing and model load. Load time repeats per worker. RSS is sampled every 50 ms in the worker. GPU memory counts peak PyTorch allocations only. The first generation may include warmup.
+- This is a pilot with one seed per sentence. Expand prompts and repeat seeds before drawing conclusions. No ranking or assistant deployment is automatic.
+
+## Reproduce the controls
+
+With FFmpeg including Flite on PATH, run the following in the source directory. Use an unused output folder. Tests generate temporary presets and simulate adapter outputs for the listening workflow. The control command uses actual cached Whisper Small, PyAV, Silero VAD and pitch analysis. It uses two different English presets to test the measuring instruments only.
+
+~~~powershell
+& $py test_lab.py -v
+& $py control.py fresh-controls
+~~~
+
+## Components
+
+audio_lab.py handles decoding, VAD, transcription and metrics. worker.py contains model adapters. lab.py orchestrates local runs and ECAPA scoring. listening.py builds the panel and imports ratings. panel.py optionally serves playback over loopback. The panel offers no public synthesis endpoint.
+
+Upstream references
+- https://github.com/OpenBMB/VoxCPM
+- https://github.com/resemble-ai/chatterbox/blob/master/src/chatterbox/mtl_tts.py
+- https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb
+- https://github.com/SYSTRAN/faster-whisper

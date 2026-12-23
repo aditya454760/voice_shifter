@@ -1,0 +1,57 @@
+{
+  "consent_verified": false,
+  "consent_record": "",
+  "same_speaker": false,
+  "independent_takes": false,
+  "clean_reviewed": false,
+  "approved_hashes": [],
+  "reference": "reference.wav",
+  "windows": [
+    {
+      "start": 0,
+      "lang": "en",
+      "verified": ""
+    }
+  ],
+  "tests": [
+    {
+      "lang": "en",
+      "text": "Please set a timer for ten minutes.",
+      "held": "english.wav",
+      "entities": [
+        [
+          "ten",
+          "10",
+          "१०"
+        ]
+      ]
+    },
+    {
+      "lang": "hi",
+      "text": "कल सुबह सात बजे मुझे जगाना।",
+      "held": "hindi.wav",
+      "entities": [
+        [
+          "सात",
+          "7",
+          "७"
+        ]
+      ]
+    },
+    {
+      "lang": "mix",
+      "route": "hi",
+      "text": "Anu, मेरी meeting साढ़े तीन बजे है।",
+      "held": "mixed.wav",
+      "entities": [
+        [
+          "साढ़े तीन",
+          "साढ़े 3",
+          "3:30",
+          "three thirty",
+          "३:३०"
+        ]
+      ]
+    }
+  ]
+}

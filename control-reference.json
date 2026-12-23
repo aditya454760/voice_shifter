@@ -1,0 +1,17 @@
+{
+  "q": {
+    "seconds": 45.0,
+    "rms_db": -15.597186088562012,
+    "clipped": 0.0,
+    "speech_fraction": 0.9968,
+    "speech_s": [
+      [
+        0.144,
+        45.0
+      ]
+    ]
+  },
+  "asr": {
+    "en": "The garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree and the children are reading their books under a tree, the garden is quiet today and the children are reading their books under a tree."
+  }
+}
