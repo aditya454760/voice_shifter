@@ -2,6 +2,21 @@ import sys, time, random, threading, subprocess
 from pathlib import Path
 from audio_lab import *
 
+def load_chatter(weights,device):
+    """Avoid the eager Chinese-only model download in Chatterbox 0.1.7."""
+    from unittest.mock import patch
+    from chatterbox import mtl_tts
+    from chatterbox.models.tokenizers import tokenizer
+    class OfflineChinese:
+        def __init__(self, model_dir):
+            pass
+        def __call__(self, text):
+            raise ValueError("Chinese requires a locally provisioned segmenter.")
+    # Only affect this model's construction. Keep the original multilingual
+    # vocabulary, language tags, text normalization and speech models.
+    with patch.object(tokenizer, "ChineseCangjieConverter", OfflineChinese):
+        return mtl_tts.ChatterboxMultilingualTTS.from_local(weights,device=device)
+
 def arguments(mode,row,ref,verified,auto):
     if mode=="chatter":
         return dict(text=row["text"],language_id=row.get("route",row["lang"]),audio_prompt_path=ref)
@@ -18,9 +33,9 @@ def run(d,engine,weights,device):
     clock=time.perf_counter
     start=clock()
     if engine=="chatter":
-        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-        m=ChatterboxMultilingualTTS.from_local(weights,device=device)
+        m=load_chatter(weights,device)
         sr=m.sr
+        print("Loaded offline Chatterbox",flush=True)
     else:
         from voxcpm import VoxCPM
         if read(Path(weights)/"config.json").get("architecture","").lower()!="voxcpm2":
@@ -33,9 +48,15 @@ def run(d,engine,weights,device):
     for job in plan["jobs"]:
         if job["engine"]!=engine: continue
         name=job["name"]
+        print("Processing",name,flush=True)
         out=d/(name+".wav")
         if out.exists() and out.with_suffix(".json").exists(): continue
         args=arguments(job["mode"],plan["tests"][job["index"]],str(d/"reference.wav"),plan["verified"],plan["automatic"])
+        settings=job.get("settings",{})
+        if settings:
+            if engine!="chatter" or set(settings)-{"exaggeration","cfg_weight","temperature"}:
+                raise ValueError("Unexpected model settings")
+            args.update(settings)
         random.seed(job["seed"])
         np.random.seed(job["seed"])
         torch.manual_seed(job["seed"])
@@ -60,7 +81,7 @@ def run(d,engine,weights,device):
         if y.ndim!=1 or len(y)<sr*.15 or not np.isfinite(y).all() or np.max(abs(y))<1e-5:
             raise ValueError("Invalid waveform")
         sf.write(out,y,sr,subtype="FLOAT")
-        save(out.with_suffix(".json"),dict(load_s=load,generation_s=elapsed,device=device,sample_rate=sr,
+        save(out.with_suffix(".json"),dict(settings=settings,reference_sha256=digest(d/"reference.wav"),load_s=load,generation_s=elapsed,device=device,sample_rate=sr,
              output_s=len(y)/sr,rtf=elapsed*sr/len(y),rss_bytes=max(rss+[proc.memory_info().rss]),
              gpu_allocated_bytes=torch.cuda.max_memory_allocated() if cuda else None,
              encoder_window_s=m.ENC_COND_LEN/16000 if engine=="chatter" else None,

@@ -4,6 +4,30 @@ import lab,worker,listening
 from audio_lab import *
 
 class Test(unittest.TestCase):
+    def test_guard(self):
+        import sys
+        subprocess.run([sys.executable, "-I", str(lab.ROOT/"offline_worker.py"), "--test"], check=True)
+
+    def test_prosody(self):
+        import prosody, json
+        with tempfile.TemporaryDirectory() as folder:
+            f = Path(folder)/"tone.wav"
+            tone = .2*np.sin(2*np.pi*200*np.arange(16000)/16000)
+            write(f, np.r_[tone, np.zeros(4800), tone], 16000)
+            result = prosody.summarize(f)
+            json.dumps(result)
+            self.assertAlmostEqual(result["overall"]["pitch"], 200, delta=3)
+            self.assertEqual(result["gaps"], [(1., 1.3)])
+
+    def test_chatter_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            b = Path(folder)
+            save(b/"runtime.json", {"chatter":dict(python="python",weights="weights",device="cpu")})
+            with patch.object(lab,"checked"), patch.object(subprocess,"run") as run:
+                lab.generate(b,b/"run45",("chatter",))
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0][1:3],["-I",str(lab.ROOT/"offline_worker.py")])
+
     def test_pitch(self):
         x=.2*np.sin(2*np.pi*200*np.arange(32000)/16000)
         self.assertAlmostEqual(features(x.astype("float32"))["f0_hz"],200,delta=3)
@@ -11,7 +35,7 @@ class Test(unittest.TestCase):
         self.assertTrue(score("ten","then",[["ten","10"]])["missing"])
         self.assertFalse(score("ten","10",[["ten","10"]])["missing"])
         self.assertTrue(score("ten","100",[["ten","10"]])["missing"])
-        self.assertNotEqual(norm("सात"),norm("सत"))
+        self.assertNotEqual(norm("à¤¸à¤¾à¤¤"),norm("à¤¸à¤¤"))
     def test_paths(self):
         row=dict(lang="mix",route="hi",text="new")
         args=lambda m:worker.arguments(m,row,"r","human","asr")

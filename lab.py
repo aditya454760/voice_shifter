@@ -51,6 +51,9 @@ def prepare(c,base,d):
     if not automatic: raise ValueError("Empty ASR")
     jobs=[dict(engine="chatter" if m=="chatter" else "vox",mode=m,index=j,name=f"{m}-{j}",seed=42+j)
         for m in ("chatter","reference","verified","auto") for j in range(len(tests))]
+    for job in jobs:
+        if job["engine"] == "chatter":
+            job["settings"] = c.get("chatter_settings", {})
     save(d/"plan.json",dict(jobs=jobs,tests=tests,verified=w["verified"],automatic=automatic,asr=transcripts,
         seconds=45,quality=q,start=w["start"],input_hashes=hashes,manifest=digest(base/"study.json")))
 
@@ -70,14 +73,14 @@ def checked(base,d):
         raise ValueError("Inputs changed, prepare a fresh run")
     return p
 
-def generate(base,d):
+def generate(base,d,engines=("chatter","vox")):
     plan=checked(base,d)
     cfg=read(base/"runtime.json")
     failures=[]
-    for engine in ("chatter","vox"):
+    for engine in engines:
         e=cfg[engine]
         try:
-            subprocess.run([str((base/e["python"]).resolve()),str(ROOT/"worker.py"),str(d),engine,
+            subprocess.run([str((base/e["python"]).resolve()),"-I",str(ROOT/("offline_worker.py" if engine=="chatter" else "worker.py")),str(d),engine,
                  str((base/e["weights"]).resolve()),e["device"]],check=True)
         except (OSError,subprocess.CalledProcessError) as exc:
             failures.append(str(exc))
@@ -133,6 +136,7 @@ if __name__=="__main__":
     c=read(base/"study.json")
     if action=="hash": print(json.dumps([digest(base/f) for f in [c["reference"]]+[t["held"] for t in c["tests"]]],indent=2))
     elif action=="prepare": prepare(c,base,d)
+    elif action=="chatter": generate(base,d,("chatter",))
     elif action=="generate": generate(base,d)
     elif action=="evaluate": evaluate(base,d)
     elif action=="blind":

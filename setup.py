@@ -6,7 +6,7 @@ base.mkdir(parents=True,exist_ok=True)
 runtime={}
 for role,packages,repo in [
     ("eval",["torch==2.6.0","torchaudio==2.6.0","speechbrain>=1.0.3,<1.1","faster-whisper==1.2.1","numpy<2","psutil","fastapi","uvicorn","huggingface-hub<1"],"speechbrain/spkrec-ecapa-voxceleb"),
-    ("chatter",["chatterbox-tts","psutil","soundfile"],"ResembleAI/chatterbox"),
+    ("chatter",["chatterbox-tts==0.1.7","psutil","soundfile","setuptools<81"],"ResembleAI/chatterbox"),
     ("vox",["voxcpm","psutil","soundfile"],"openbmb/VoxCPM2")]:
     env=base/"envs"/role
     python=env/("Scripts/python.exe" if os.name=="nt" else "bin/python")

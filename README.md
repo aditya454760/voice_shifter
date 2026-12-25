@@ -1,6 +1,6 @@
 # Speech Modulation · 45-second pilot
 
-This is an experiment runner. Neural inference, ECAPA, environment installation and the optional web server await a live run. The included control reports are from FFmpeg Flite presets and Whisper Small. They contain no human voice data or model comparisons.
+This is an experiment runner. Local Chatterbox trials produced audio. Speaker similarity, VoxCPM2, the full setup script and the optional web server still need validation. The included control reports are from FFmpeg Flite presets and Whisper Small. They contain no human voice data or model comparisons.
 
 ## First run on Windows
 
@@ -71,3 +71,11 @@ Upstream references
 - https://github.com/resemble-ai/chatterbox/blob/master/src/chatterbox/mtl_tts.py
 - https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb
 - https://github.com/SYSTRAN/faster-whisper
+
+## Run Chatterbox separately
+
+After preparing the study, run `& $py lab.py chatter $study` to generate only the Chatterbox samples. Run the full generation step before comparative evaluation. The isolated Chatterbox worker blocks common Python socket operations. Native libraries can bypass this guard, so disconnect before processing private material. Chinese segmentation is disabled to avoid a separate download.
+
+To try expressive synthesis, add a top-level `"chatter_settings": {"exaggeration": 0.68, "cfg_weight": 0.34, "temperature": 0.8}` to study.json before preparation. These are experimental values. Use a fresh study folder per configuration. Each new output report records the settings and reference digest.
+
+With FFmpeg on PATH, run `& $py prosody.py "$study/run45/reference.wav" "$study/run45/chatter-0.wav"`. Results follow input order. Compare median pitch in Hz, pitch range in semitones, level spread in dB and internal pauses in seconds. The first window covers one second from the first voiced frame. These estimates cannot establish speaker identity.
