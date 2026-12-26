@@ -1,6 +1,6 @@
 # Speech Modulation · 45-second pilot
 
-This is an experiment runner. Local Chatterbox trials produced audio. Speaker similarity, VoxCPM2, the full setup script and the optional web server still need validation. The included control reports are from FFmpeg Flite presets and Whisper Small. They contain no human voice data or model comparisons.
+This is an experiment runner. Local trials produced Chatterbox and VoxCPM2 audio. The integrated workflow still needs an end-to-end run. The setup script and optional web server remain experimental. The included control reports are from FFmpeg Flite presets and Whisper Small. They contain no human voice data or model comparisons.
 
 ## First run on Windows
 
@@ -58,7 +58,7 @@ Open run45/listen/index.html locally, or run the optional loopback panel with th
 With FFmpeg including Flite on PATH, run the following in the source directory. Use an unused output folder. Tests generate temporary presets and simulate adapter outputs for the listening workflow. The control command uses actual cached Whisper Small, PyAV, Silero VAD and pitch analysis. It uses two different English presets to test the measuring instruments only.
 
 ~~~powershell
-& $py test_lab.py -v
+& $py -m unittest discover -v
 & $py control.py fresh-controls
 ~~~
 
@@ -79,3 +79,19 @@ After preparing the study, run `& $py lab.py chatter $study` to generate only th
 To try expressive synthesis, add a top-level `"chatter_settings": {"exaggeration": 0.68, "cfg_weight": 0.34, "temperature": 0.8}` to study.json before preparation. These are experimental values. Use a fresh study folder per configuration. Each new output report records the settings and reference digest.
 
 With FFmpeg on PATH, run `& $py prosody.py "$study/run45/reference.wav" "$study/run45/chatter-0.wav"`. Results follow input order. Compare median pitch in Hz, pitch range in semitones, level spread in dB and internal pauses in seconds. The first window covers one second from the first voiced frame. These estimates cannot establish speaker identity.
+
+
+## Paired speaker comparison
+
+Use a fresh study with at least two independently recorded, approved held-out takes. Run setup and prepare as above. Setup downloads each model at the revision recorded in its manifest. Earlier installations without manifests need a fresh setup. Keep private inputs and reports outside Git.
+
+~~~powershell
+& $py lab.py paired $study
+& $py lab.py identity $study
+~~~
+
+The paired run uses the same prompt, seed and reference file for Chatterbox and the reference-only VoxCPM2 arm. It skips transcript conditioning. Both workers use the socket guard. Rerunning checks saved audio, reference and plan hashes before reuse. Use a fresh run when changing models or devices. Older outputs without plan hashes cannot be resumed.
+
+The identity command checks the local ECAPA checkpoint and writes run45/identity.csv. It reports cosine similarity between independent takes, then compares the reference and each generated clip with every held-out take and reports their mean. No embeddings are saved. Interpret the real-take comparisons as context for this speaker. Cosine similarity does not measure intelligibility, naturalness or a percentage match.
+
+The prosody command also reports low-frequency energy balance, spectral tilt, harmonic balance, periodicity and pause fraction. The acoustic profile uses voiced frames between 65 and 300 Hz and returns an empty object when there is insufficient evidence. These exploratory measurements depend on the microphone and recording conditions.

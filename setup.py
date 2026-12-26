@@ -7,7 +7,7 @@ runtime={}
 for role,packages,repo in [
     ("eval",["torch==2.6.0","torchaudio==2.6.0","speechbrain>=1.0.3,<1.1","faster-whisper==1.2.1","numpy<2","psutil","fastapi","uvicorn","huggingface-hub<1"],"speechbrain/spkrec-ecapa-voxceleb"),
     ("chatter",["chatterbox-tts==0.1.7","psutil","soundfile","setuptools<81"],"ResembleAI/chatterbox"),
-    ("vox",["voxcpm","psutil","soundfile"],"openbmb/VoxCPM2")]:
+    ("vox",["voxcpm==2.0.3","psutil","soundfile"],"openbmb/VoxCPM2")]:
     env=base/"envs"/role
     python=env/("Scripts/python.exe" if os.name=="nt" else "bin/python")
     weights=base/"weights"/role
@@ -17,7 +17,16 @@ for role,packages,repo in [
     run("-m","pip","install",*packages)
     run("-m","pip","check")
     (base/(role+".lock.txt")).write_bytes(subprocess.check_output([str(python),"-m","pip","freeze"]))
-    run("-c","from huggingface_hub import snapshot_download; import sys; snapshot_download(sys.argv[1],local_dir=sys.argv[2])",repo,str(weights))
+    run("-c", """
+import json, sys, urllib.request
+from pathlib import Path
+from huggingface_hub import snapshot_download
+repo, folder = sys.argv[1:]
+with urllib.request.urlopen("https://huggingface.co/api/models/"+repo+"?blobs=true", timeout=60) as response:
+    metadata = json.load(response)
+snapshot_download(repo, revision=metadata["sha"], local_dir=folder)
+(Path(folder)/"manifest.json").write_text(json.dumps(metadata), encoding="utf8")
+""", repo, str(weights))
     if role=="eval":
         run("-c","from faster_whisper.utils import download_model; download_model('small')")
         runtime["ecapa"]=str(weights)

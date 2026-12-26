@@ -9,7 +9,11 @@ def read(p):
     return json.loads(Path(p).read_text(encoding="utf-8-sig"))
 
 def digest(p):
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    with Path(p).open("rb") as fp:
+        for chunk in iter(lambda: fp.read(1024*1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 def audio(p,sr=16000):
     from faster_whisper.audio import decode_audio

@@ -73,15 +73,15 @@ def checked(base,d):
         raise ValueError("Inputs changed, prepare a fresh run")
     return p
 
-def generate(base,d,engines=("chatter","vox")):
+def generate(base,d,engines=("chatter","vox"),reference_only=False):
     plan=checked(base,d)
     cfg=read(base/"runtime.json")
     failures=[]
     for engine in engines:
         e=cfg[engine]
         try:
-            subprocess.run([str((base/e["python"]).resolve()),"-I",str(ROOT/("offline_worker.py" if engine=="chatter" else "worker.py")),str(d),engine,
-                 str((base/e["weights"]).resolve()),e["device"]],check=True)
+            subprocess.run([str((base/e["python"]).resolve()),"-I",str(ROOT/"offline_worker.py"),str(d),engine,
+                 str((base/e["weights"]).resolve()),e["device"],*(["reference"] if reference_only and engine=="vox" else [])],check=True)
         except (OSError,subprocess.CalledProcessError) as exc:
             failures.append(str(exc))
     if failures: raise RuntimeError(failures)
@@ -136,6 +136,11 @@ if __name__=="__main__":
     c=read(base/"study.json")
     if action=="hash": print(json.dumps([digest(base/f) for f in [c["reference"]]+[t["held"] for t in c["tests"]]],indent=2))
     elif action=="prepare": prepare(c,base,d)
+    elif action=="paired": generate(base,d,reference_only=True)
+    elif action=="identity":
+        import offline_worker
+        import identity
+        identity.score(base,d,checked(base,d))
     elif action=="chatter": generate(base,d,("chatter",))
     elif action=="generate": generate(base,d)
     elif action=="evaluate": evaluate(base,d)

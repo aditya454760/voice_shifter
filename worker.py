@@ -25,7 +25,19 @@ def arguments(mode,row,ref,verified,auto):
         args.update(prompt_wav_path=ref,prompt_text=verified if mode=="verified" else auto)
     return args
 
-def run(d,engine,weights,device):
+def cached(out, d):
+    meta = out.with_suffix(".json")
+    if not out.exists() or not meta.exists():
+        return False
+    report = read(meta)
+    if (report.get("sha256") != digest(out)
+            or report.get("reference_sha256") != digest(d/"reference.wav")
+            or report.get("plan_sha256") != digest(d/"plan.json")):
+        raise ValueError("Stale sample, prepare a fresh run: " + out.name)
+    return True
+
+
+def run(d,engine,weights,device,only=None):
     import torch,psutil,soundfile as sf
     from importlib.metadata import version
     plan=read(d/"plan.json")
@@ -37,6 +49,8 @@ def run(d,engine,weights,device):
         sr=m.sr
         print("Loaded offline Chatterbox",flush=True)
     else:
+        from identity import check_model, VOX_FILES
+        check_model(Path(weights), VOX_FILES)
         from voxcpm import VoxCPM
         if read(Path(weights)/"config.json").get("architecture","").lower()!="voxcpm2":
             raise ValueError("Expected VoxCPM2")
@@ -46,11 +60,11 @@ def run(d,engine,weights,device):
     load=clock()-start
     proc=psutil.Process()
     for job in plan["jobs"]:
-        if job["engine"]!=engine: continue
+        if job["engine"]!=engine or (only and job["mode"]!=only): continue
         name=job["name"]
         print("Processing",name,flush=True)
         out=d/(name+".wav")
-        if out.exists() and out.with_suffix(".json").exists(): continue
+        if cached(out, d): continue
         args=arguments(job["mode"],plan["tests"][job["index"]],str(d/"reference.wav"),plan["verified"],plan["automatic"])
         settings=job.get("settings",{})
         if settings:
@@ -81,7 +95,7 @@ def run(d,engine,weights,device):
         if y.ndim!=1 or len(y)<sr*.15 or not np.isfinite(y).all() or np.max(abs(y))<1e-5:
             raise ValueError("Invalid waveform")
         sf.write(out,y,sr,subtype="FLOAT")
-        save(out.with_suffix(".json"),dict(settings=settings,reference_sha256=digest(d/"reference.wav"),load_s=load,generation_s=elapsed,device=device,sample_rate=sr,
+        save(out.with_suffix(".json"),dict(plan_sha256=digest(d/"plan.json"),settings=settings,reference_sha256=digest(d/"reference.wav"),load_s=load,generation_s=elapsed,device=device,sample_rate=sr,
              output_s=len(y)/sr,rtf=elapsed*sr/len(y),rss_bytes=max(rss+[proc.memory_info().rss]),
              gpu_allocated_bytes=torch.cuda.max_memory_allocated() if cuda else None,
              encoder_window_s=m.ENC_COND_LEN/16000 if engine=="chatter" else None,
