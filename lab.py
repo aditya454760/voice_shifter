@@ -54,7 +54,7 @@ def prepare(c,base,d):
     for job in jobs:
         if job["engine"] == "chatter":
             job["settings"] = c.get("chatter_settings", {})
-    save(d/"plan.json",dict(jobs=jobs,tests=tests,verified=w["verified"],automatic=automatic,asr=transcripts,
+    save(d/"plan.json",dict(jobs=jobs,tests=tests,compact_vox=c.get("compact_vox",False),verified=w["verified"],automatic=automatic,asr=transcripts,
         seconds=45,quality=q,start=w["start"],input_hashes=hashes,manifest=digest(base/"study.json")))
 
 def audio_window(x):

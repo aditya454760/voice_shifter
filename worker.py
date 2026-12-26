@@ -37,6 +37,15 @@ def cached(out, d):
     return True
 
 
+def vox_options(plan, device):
+    enabled = plan.get("compact_vox", False)
+    if type(enabled) is not bool or (enabled and device != "cpu"):
+        raise ValueError("compact_vox requires a boolean and CPU inference")
+    if enabled:
+        return dict(inference_timesteps=6, max_len=68, retry_badcase=False)
+    return {}
+
+
 def run(d,engine,weights,device,only=None):
     import torch,psutil,soundfile as sf
     from importlib.metadata import version
@@ -49,12 +58,16 @@ def run(d,engine,weights,device,only=None):
         sr=m.sr
         print("Loaded offline Chatterbox",flush=True)
     else:
+        options = vox_options(plan, device)
         from identity import check_model, VOX_FILES
         check_model(Path(weights), VOX_FILES)
         from voxcpm import VoxCPM
         if read(Path(weights)/"config.json").get("architecture","").lower()!="voxcpm2":
             raise ValueError("Expected VoxCPM2")
         m=VoxCPM(weights,enable_denoiser=False,optimize=False,device=device)
+        if options:
+            from compact_vox import pack
+            pack(m)
         sr=m.tts_model.sample_rate
     if cuda: torch.cuda.synchronize()
     load=clock()-start
@@ -71,6 +84,9 @@ def run(d,engine,weights,device,only=None):
             if engine!="chatter" or set(settings)-{"exaggeration","cfg_weight","temperature"}:
                 raise ValueError("Unexpected model settings")
             args.update(settings)
+        if engine == "vox" and options:
+            args.update(options)
+            settings = dict(compact_vox=True, **options)
         random.seed(job["seed"])
         np.random.seed(job["seed"])
         torch.manual_seed(job["seed"])

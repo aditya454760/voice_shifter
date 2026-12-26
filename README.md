@@ -95,3 +95,17 @@ The paired run uses the same prompt, seed and reference file for Chatterbox and 
 The identity command checks the local ECAPA checkpoint and writes run45/identity.csv. It reports cosine similarity between independent takes, then compares the reference and each generated clip with every held-out take and reports their mean. No embeddings are saved. Interpret the real-take comparisons as context for this speaker. Cosine similarity does not measure intelligibility, naturalness or a percentage match.
 
 The prosody command also reports low-frequency energy balance, spectral tilt, harmonic balance, periodicity and pause fraction. The acoustic profile uses voiced frames between 65 and 300 Hz and returns an empty object when there is insufficient evidence. These exploratory measurements depend on the microphone and recording conditions.
+
+## Optional short CPU trials
+
+To try compact VoxCPM2, set `"compact_vox": true` at the top level of study.json before preparation in a fresh study. Use CPU for Vox. The default remains full precision as supplied by the model. Compact mode dynamically quantizes large linear layers in four model components, uses six inference steps, caps max_len at 68 and disables automatic retries. It still loads the original weights first. Check for truncated words and changes in voice quality. Compare with a separate baseline study before drawing conclusions.
+
+## Blind pace and emphasis trial
+
+After generation, listen to one authorized sample and locate the relevant words. Supply your own times in seconds from the original sample. This example illustrates the syntax only.
+
+~~~powershell
+& $py pace_trial.py $study reference-0 --centers 0.25 0.40 --stress 0.70 0.90 --gain 2
+~~~
+
+Each center removes roughly 7 to 12 ms with a crossfade. Choose increasing centers at least 60 ms apart and away from the stress interval. Gain is the peak boost in dB, above zero and at most six. The trial creates four randomly numbered, loudness-matched WAV files in run45/trial-reference-0/listen. Compare the original, pace change, stress change and combined edit before opening key.json in the parent folder. The command refuses to overwrite a trial. Keep preferences specific to the clip and speaker.
