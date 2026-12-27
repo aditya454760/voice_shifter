@@ -4,6 +4,19 @@ import lab,worker,listening
 from audio_lab import *
 
 class Test(unittest.TestCase):
+    def test_permission(self):
+        c = read(lab.ROOT/"study.example.json")
+        with self.assertRaises(ValueError):
+            lab.require_permission(c)
+        c.update(consent_verified=True, consent_record="fixture",
+                 operator_terms_v1_accepted=True, consent_expires="2099-01-01")
+        lab.require_permission(c)
+        for change in (dict(consent_withdrawn=True), dict(consent_verified=False),
+                       dict(consent_record=" "), dict(operator_terms_v1_accepted=False),
+                       dict(consent_expires="2000-01-01"), dict(consent_expires="")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                lab.require_permission({**c, **change})
+
     def test_guard(self):
         import sys
         subprocess.run([sys.executable, "-I", str(lab.ROOT/"offline_worker.py"), "--test"], check=True)
@@ -55,7 +68,7 @@ class Test(unittest.TestCase):
                 text="The garden is quiet today and the children are reading their books under a tree. "*14 if name=="ref" else "Please set a timer for ten minutes."
                 voice="rms" if name=="sample" else "slt"
                 subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i",f"flite=text='{text}':voice={voice}","-t","45",str(b/(name+".wav"))],check=True)
-            c.update(reference="ref.wav",consent_verified=True,same_speaker=True,independent_takes=True,clean_reviewed=True,consent_record="synthetic fixture",tests=c["tests"][:1])
+            c.update(operator_terms_v1_accepted=True,consent_expires="2099-01-01",reference="ref.wav",consent_verified=True,same_speaker=True,independent_takes=True,clean_reviewed=True,consent_record="synthetic fixture",tests=c["tests"][:1])
             c["tests"][0]["held"]="anchor.wav"
             c["windows"][0]["verified"]="fixture transcript"
             c["approved_hashes"]=[digest(b/n) for n in ["ref.wav","anchor.wav"]]
@@ -64,6 +77,13 @@ class Test(unittest.TestCase):
                 lab.prepare(c,b,d)
             p=lab.checked(b,d)
             self.assertEqual(len(p["jobs"]),4)
+            original = p["tests"][0]["text"]
+            p["tests"][0]["text"] = "Unapproved text"
+            save(d/"plan.json", p)
+            with self.assertRaisesRegex(ValueError, "scripts"):
+                lab.checked(b, d)
+            p["tests"][0]["text"] = original
+            save(d/"plan.json", p)
             for j in p["jobs"]:
                 f=d/(j["name"]+".wav")
                 shutil.copy(b/"sample.wav",f)

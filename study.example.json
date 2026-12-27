@@ -1,4 +1,7 @@
 {
+  "operator_terms_v1_accepted": false,
+  "consent_expires": "",
+  "consent_withdrawn": false,
   "consent_verified": false,
   "consent_record": "",
   "same_speaker": false,

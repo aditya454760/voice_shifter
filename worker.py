@@ -49,7 +49,8 @@ def vox_options(plan, device):
 def run(d,engine,weights,device,only=None):
     import torch,psutil,soundfile as sf
     from importlib.metadata import version
-    plan=read(d/"plan.json")
+    from lab import checked
+    plan=checked(d.parent,d)
     cuda=device=="cuda"
     clock=time.perf_counter
     start=clock()
@@ -74,6 +75,8 @@ def run(d,engine,weights,device,only=None):
     proc=psutil.Process()
     for job in plan["jobs"]:
         if job["engine"]!=engine or (only and job["mode"]!=only): continue
+        if checked(d.parent,d) != plan:
+            raise ValueError("Plan changed during generation")
         name=job["name"]
         print("Processing",name,flush=True)
         out=d/(name+".wav")

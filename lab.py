@@ -8,7 +8,24 @@ def whisper():
     from faster_whisper import WhisperModel
     return WhisperModel("small",device="cpu",compute_type="int8",local_files_only=True,cpu_threads=4)
 
+def require_permission(c):
+    from datetime import date
+    if c.get("operator_terms_v1_accepted") is not True:
+        raise ValueError("Read and sign TERMS.md before accepting operator terms v1")
+    if c.get("consent_verified") is not True or c.get("consent_withdrawn") is not False:
+        raise ValueError("Missing or withdrawn speaker permission")
+    if not isinstance(c.get("consent_record"), str) or not c["consent_record"].strip():
+        raise ValueError("Missing signed consent record ID")
+    try:
+        expiry = date.fromisoformat(c["consent_expires"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Set consent_expires to YYYY-MM-DD") from exc
+    if expiry < date.today():
+        raise ValueError("Speaker permission expired")
+
+
 def validate(c,base):
+    require_permission(c)
     if not all(c.get(k) is True for k in ["consent_verified","same_speaker","independent_takes","clean_reviewed"]):
         raise ValueError("Confirm permission and recording checks first")
     if not c["consent_record"].strip() or not c["tests"]: raise ValueError("Missing consent record or tests")
@@ -68,6 +85,8 @@ def checked(base,d):
     c=read(base/"study.json")
     validate(c,base)
     p=read(d/"plan.json")
+    if p["tests"] != [{k:v for k,v in t.items() if k!="held"} for t in c["tests"]]:
+        raise ValueError("Prepared scripts differ from approved study")
     files=[d/"reference.wav"]+[d/f"held{i}.wav" for i in range(len(p["tests"]))]
     if digest(base/"study.json")!=p["manifest"] or [digest(f) for f in files]!=p["input_hashes"]:
         raise ValueError("Inputs changed, prepare a fresh run")
@@ -134,6 +153,7 @@ if __name__=="__main__":
     base=Path(folder).resolve()
     d=base/"run45"
     c=read(base/"study.json")
+    require_permission(c)
     if action=="hash": print(json.dumps([digest(base/f) for f in [c["reference"]]+[t["held"] for t in c["tests"]]],indent=2))
     elif action=="prepare": prepare(c,base,d)
     elif action=="paired": generate(base,d,reference_only=True)

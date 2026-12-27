@@ -1,4 +1,14 @@
-# Speech Modulation · 45-second pilot
+# Voice Shifter
+
+Run local voice cloning and evaluation with a 45-second reference in English, Hindi or Hinglish. Bring your own authorized recordings. No real speaker audio or voice profiles are distributed here.
+
+**Before using a voice**, read and sign the [operator terms](TERMS.md) and complete the [speaker permission form](CONSENT.md). Use your own voice or an adult speaker who explicitly agrees to cloning. If using your own voice, sign both roles. Store the paperwork outside Git. You are responsible for your use, including any unauthorized cloning. Label every generated clip as AI-generated.
+
+In your private study.json, enter an anonymous record ID in `consent_record` and the last permitted local date in `consent_expires` (YYYY-MM-DD). Set `operator_terms_v1_accepted` and `consent_verified` to true only after signing and checking permission. Leave `consent_withdrawn` false while permission is active. For older studies, start a fresh study using the new template.
+
+On withdrawal, stop running processes and playback immediately, set `consent_withdrawn` to true and follow the deletion agreement. These checks rely on honest declarations. They cannot verify signatures, revoke exported files or interrupt a generation already in progress. Keep all study files, logs and audio out of issues, forks and commits.
+
+## Pilot status
 
 This is an experiment runner. Local trials produced Chatterbox and VoxCPM2 audio. The integrated workflow still needs an end-to-end run. The setup script and optional web server remain experimental. The included control reports are from FFmpeg Flite presets and Whisper Small. They contain no human voice data or model comparisons.
 
